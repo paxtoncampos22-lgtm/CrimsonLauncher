@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Crimson Launcher</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --crimson: #c0001a;
+      --crimson-bright: #ff1a35;
+      --crimson-dim: #6b0010;
+      --bg: #080808;
+      --surface: #0f0f0f;
+      --panel: #131313;
+      --border: #1e1e1e;
+      --text: #e8e0dc;
+      --muted: #6a6460;
+      --glow: rgba(192,0,26,0.4);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Barlow Condensed', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    /* ─── NOISE OVERLAY ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.5;
+    }
+
+    /* ─── SCANLINE ─── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.07) 2px,
+        rgba(0,0,0,0.07) 4px
+      );
+      pointer-events: none;
+      z-index: 998;
+    }
+
+    /* ─── GRID BG ─── */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(192,0,26,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(192,0,26,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── TOP BAR ─── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 48px;
+      height: 56px;
+      background: rgba(8,8,8,0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .nav-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.15em;
+      color: var(--crimson-bright);
+      text-shadow: 0 0 20px var(--glow);
+    }
+
+    .nav-logo span { color: var(--muted); }
+
+    .nav-status {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #00ff88;
+      box-shadow: 0 0 8px #00ff88;
+      animation: blink 2s ease infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 100px 40px 80px;
+    }
+
+    /* large decorative "X" marks */
+    .cross {
+      position: absolute;
+      color: var(--crimson-dim);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.2em;
+      opacity: 0.4;
+      user-select: none;
+    }
+    .cross-tl { top: 80px; left: 40px; }
+    .cross-tr { top: 80px; right: 40px; }
+    .cross-bl { bottom: 40px; left: 40px; }
+    .cross-br { bottom: 40px; right: 40px; }
+
+    /* corner bracket decorations */
+    .bracket {
+      position: absolute;
+      width: 60px; height: 60px;
+      border-color: var(--crimson-dim);
+      border-style: solid;
+      opacity: 0.35;
+    }
+    .bracket-tl { top: 72px; left: 36px; border-width: 2px 0 0 2px; }
+    .bracket-tr { top: 72px; right: 36px; border-width: 2px 2px 0 0; }
+    .bracket-bl { bottom: 36px; left: 36px; border-width: 0 0 2px 2px; }
+    .bracket-br { bottom: 36px; right: 36px; border-width: 0 2px 2px 0; }
+
+    .eyebrow {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--crimson-bright);
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.1s ease forwards;
+    }
+
+    .hero-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(80px, 14vw, 170px);
+      line-height: 0.88;
+      letter-spacing: 0.04em;
+      text-align: center;
+      color: var(--text);
+      text-shadow:
+        0 0 80px var(--glow),
+        0 0 160px rgba(192,0,26,0.15);
+      opacity: 0;
+      animation: fadeUp 0.6s 0.25s ease forwards;
+      position: relative;
+    }
+
+    .hero-title .word-crimson {
+      color: var(--crimson-bright);
+      display: block;
+      -webkit-text-stroke: 1px var(--crimson-bright);
+      text-shadow:
+        0 0 40px var(--glow),
+        0 0 100px rgba(192,0,26,0.3);
+    }
+
+    .hero-divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 32px 0 28px;
+      width: min(500px, 90vw);
+      opacity: 0;
+      animation: fadeUp 0.6s 0.4s ease forwards;
+    }
+    .hero-divider::before,
+    .hero-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--crimson-dim), transparent);
+    }
+    .hero-divider-icon {
+      color: var(--crimson);
+      font-size: 18px;
+    }
+
+    .hero-desc {
+      font-size: 18px;
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-align: center;
+      max-width: 480px;
+      line-height: 1.6;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.5s ease forwards;
+      margin-bottom: 48px;
+    }
+
+    /* ─── DOWNLOAD BUTTON ─── */
+    .download-wrap {
+      opacity: 0;
+      animation: fadeUp 0.6s 0.65s ease forwards;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-download {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--crimson);
+      color: #fff;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.2em;
+      text-decoration: none;
+      padding: 18px 52px;
+      clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: none;
+      outline: none;
+    }
+
+    .btn-download::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 50%);
+      clip-path: inherit;
+      transition: opacity 0.2s;
+      opacity: 0;
+    }
+
+    .btn-download:hover {
+      background: var(--crimson-bright);
+      box-shadow:
+        0 0 40px var(--glow),
+        0 0 80px rgba(192,0,26,0.3),
+        inset 0 1px 0 rgba(255,255,255,0.2);
+      transform: translateY(-2px) scale(1.02);
+    }
+
+    .btn-download:hover::before { opacity: 1; }
+
+    .btn-download:active { transform: translateY(0) scale(0.99); }
+
+    .btn-icon {
+      width: 22px;
+      height: 22px;
+      fill: #fff;
+      flex-shrink: 0;
+    }
+
+    .btn-meta {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-align: center;
+    }
+
+    /* ─── STATS BAR ─── */
+    .stats {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      gap: 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      opacity: 0;
+      animation: fadeUp 0.6s 0.8s ease forwards;
+    }
+
+    .stat {
+      flex: 1;
+      max-width: 220px;
+      padding: 28px 24px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+    .stat:last-child { border-right: none; }
+
+    .stat-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 36px;
+      color: var(--crimson-bright);
+      letter-spacing: 0.05em;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    /* ─── SECTION ─── */
+    .section {
+      position: relative;
+      z-index: 1;
+      padding: 80px 48px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--crimson);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 52px;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      margin-bottom: 48px;
+    }
+
+    /* ─── FEATURE CARDS ─── */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+
+    .feature {
+      background: var(--panel);
+      padding: 36px 32px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.3s;
+    }
+
+    .feature::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--crimson), transparent);
+      transform: scaleX(0);
+      transition: transform 0.4s ease;
+    }
+
+    .feature:hover { background: #161616; }
+    .feature:hover::before { transform: scaleX(1); }
+
+    .feature-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 60px;
+      color: var(--border);
+      line-height: 1;
+      position: absolute;
+      top: 16px; right: 20px;
+      user-select: none;
+      transition: color 0.3s;
+    }
+    .feature:hover .feature-num { color: rgba(192,0,26,0.15); }
+
+    .feature-icon {
+      font-size: 28px;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .feature-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 24px;
+      letter-spacing: 0.1em;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .feature-desc {
+      font-size: 15px;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.6;
+      letter-spacing: 0.03em;
+    }
+
+    /* ─── INSTALL STEPS ─── */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border: 1px solid var(--border);
+    }
+
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 28px;
+      padding: 28px 32px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.25s;
+    }
+    .step:last-child { border-bottom: none; }
+    .step:hover { background: var(--panel); }
+
+    .step-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 42px;
+      color: var(--crimson);
+      line-height: 1;
+      flex-shrink: 0;
+      width: 48px;
+      text-align: right;
+      opacity: 0.7;
+    }
+
+    .step-body {}
+    .step-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.1em;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .step-desc {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      line-height: 1.5;
+    }
+    .step-code {
+      display: inline-block;
+      margin-top: 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      background: rgba(192,0,26,0.08);
+      border: 1px solid var(--crimson-dim);
+      color: var(--crimson-bright);
+      padding: 6px 12px;
+      letter-spacing: 0.08em;
+    }
+
+    /* ─── FOOTER CTA ─── */
+    .footer-cta {
+      position: relative;
+      z-index: 1;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 80px 48px;
+      text-align: center;
+    }
+
+    .footer-cta-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(40px, 6vw, 72px);
+      color: var(--text);
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+    .footer-cta-title span { color: var(--crimson-bright); }
+
+    .footer-cta-sub {
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 40px;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 48px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    footer .logo { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: var(--muted); letter-spacing: 0.15em; }
+    footer .copy { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: #333; letter-spacing: 0.1em; }
+
+    /* ─── ANIMATED CROSSHAIR CURSOR ─── */
+    .cursor-trail {
+      position: fixed;
+      width: 20px; height: 20px;
+      border: 1px solid var(--crimson);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.08s ease, width 0.2s, height 0.2s, opacity 0.2s;
+      opacity: 0.6;
+    }
+
+    /* ─── ANIMATIONS ─── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── SCROLLBAR ─── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--crimson-dim); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--crimson); }
+
+    /* ─── REVIEWS SECTION ─── */
+    .reviews-section {
+      position: relative;
+      z-index: 1;
+      padding: 80px 48px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* Average rating display */
+    .rating-summary {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-bottom: 48px;
+      padding: 28px 32px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--crimson);
+    }
+
+    .rating-big {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 72px;
+      color: var(--crimson-bright);
+      line-height: 1;
+      text-shadow: 0 0 30px var(--glow);
+    }
+
+    .rating-right {}
+    .rating-stars-display {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .star-disp {
+      font-size: 20px;
+      color: #2a2a2a;
+      transition: color 0.2s;
+    }
+    .star-disp.filled { color: var(--crimson-bright); text-shadow: 0 0 8px var(--glow); }
+    .rating-count {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+    }
+
+    /* Review form */
+    .review-form-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 36px 32px;
+      margin-bottom: 40px;
+      position: relative;
+    }
+
+    .review-form-wrap::before {
+      content: '// SUBMIT INTEL';
+      position: absolute;
+      top: -1px; left: 24px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--crimson);
+      letter-spacing: 0.25em;
+      background: var(--panel);
+      padding: 0 8px;
+      transform: translateY(-50%);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+      .reviews-section { padding: 60px 20px; }
+      .rating-summary { flex-direction: column; align-items: flex-start; gap: 12px; }
+    }
+
+    .field-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .field-input {
+      width: 100%;
+      background: #0c0c0c;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      resize: none;
+    }
+
+    .field-input:focus {
+      border-color: var(--crimson-dim);
+      box-shadow: 0 0 0 1px var(--crimson-dim), inset 0 0 20px rgba(192,0,26,0.04);
+    }
+
+    .field-input::placeholder { color: #333; }
+
+    /* Star picker */
+    .star-picker {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .star-pick {
+      font-size: 28px;
+      color: #222;
+      cursor: pointer;
+      transition: color 0.15s, transform 0.15s, text-shadow 0.15s;
+      user-select: none;
+      line-height: 1;
+    }
+
+    .star-pick:hover,
+    .star-pick.active {
+      color: var(--crimson-bright);
+      text-shadow: 0 0 12px var(--glow);
+      transform: scale(1.15);
+    }
+
+    .star-pick.hover-preview { color: rgba(192,0,26,0.5); }
+
+    .btn-submit {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      color: var(--crimson-bright);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.2em;
+      padding: 14px 40px;
+      border: 1px solid var(--crimson-dim);
+      clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 8px;
+    }
+
+    .btn-submit:hover {
+      background: var(--crimson);
+      color: #fff;
+      border-color: var(--crimson);
+      box-shadow: 0 0 30px var(--glow);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .submit-status {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      margin-top: 12px;
+      height: 18px;
+      transition: opacity 0.3s;
+    }
+    .submit-status.ok { color: #00ff88; }
+    .submit-status.err { color: var(--crimson-bright); }
+
+    /* Review cards */
+    .reviews-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+
+    .review-card {
+      background: var(--panel);
+      padding: 28px 32px;
+      position: relative;
+      transition: background 0.25s;
+      opacity: 0;
+      animation: fadeUp 0.4s ease forwards;
+    }
+
+    .review-card:hover { background: #161616; }
+
+    .review-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 2px;
+      background: var(--crimson-dim);
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    .review-card:hover::before { opacity: 1; }
+
+    .review-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .review-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .review-avatar {
+      width: 32px; height: 32px;
+      background: var(--crimson-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 16px;
+      color: var(--crimson-bright);
+      flex-shrink: 0;
+      clip-path: polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%);
+    }
+
+    .review-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.1em;
+      color: var(--text);
+    }
+
+    .review-stars {
+      display: flex;
+      gap: 3px;
+    }
+    .review-stars span { font-size: 14px; }
+    .review-stars span.filled { color: var(--crimson-bright); }
+    .review-stars span:not(.filled) { color: #222; }
+
+    .review-date {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: #333;
+      letter-spacing: 0.1em;
+    }
+
+    .review-body {
+      font-size: 16px;
+      font-weight: 300;
+      color: #9a9290;
+      line-height: 1.6;
+      letter-spacing: 0.03em;
+    }
+
+    .reviews-empty {
+      padding: 60px 32px;
+      text-align: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .reviews-empty-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+      opacity: 0.3;
+    }
+
+    .reviews-empty-text {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+    }
+
+    .reviews-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 40px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+    }
+
+    .loading-dot {
+      width: 6px; height: 6px;
+      background: var(--crimson);
+      animation: loadPulse 1s ease infinite;
+    }
+    .loading-dot:nth-child(2) { animation-delay: 0.15s; }
+    .loading-dot:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes loadPulse {
+      0%, 100% { opacity: 0.2; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="cursor-trail" id="cursor"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">CRIMSON<span>/LAUNCHER</span></div>
+  <div class="nav-status">
+    <div class="status-dot"></div>
+    SYSTEMS ONLINE
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="bracket bracket-tl"></div>
+  <div class="bracket bracket-tr"></div>
+  <div class="bracket bracket-bl"></div>
+  <div class="bracket bracket-br"></div>
+  <div class="cross cross-tl">✕</div>
+  <div class="cross cross-tr">✕</div>
+  <div class="cross cross-bl">✕</div>
+  <div class="cross cross-br">✕</div>
+
+  <p class="eyebrow">// DEPLOY — EXECUTE — DOMINATE</p>
+
+  <h1 class="hero-title">
+    <span class="word-crimson">CRIMSON</span>
+    LAUNCHER
+  </h1>
+
+  <div class="hero-divider">
+    <span class="hero-divider-icon">◆</span>
+  </div>
+
+  <p class="hero-desc">Your gateway to the battlefield.<br>Download. Install. Launch.</p>
+
+  <div class="download-wrap">
+    <a class="btn-download" href="CrimsonLauncher.exe" download="CrimsonLauncher.exe">
+      <svg class="btn-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 16l-6-6h4V4h4v6h4l-6 6zm-7 2h14v2H5v-2z"/>
+      </svg>
+      DOWNLOAD NOW
+    </a>
+    <div class="btn-meta">CrimsonLauncher.exe &nbsp;·&nbsp; Windows &nbsp;·&nbsp; 71 MB</div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat">
+    <div class="stat-num">71MB</div>
+    <div class="stat-label">Install Size</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">WIN</div>
+    <div class="stat-label">Platform</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">V1.0</div>
+    <div class="stat-label">Release</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">FREE</div>
+    <div class="stat-label">Cost</div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div class="section">
+  <p class="section-label">// CAPABILITIES</p>
+  <h2 class="section-title">BUILT FOR COMBAT</h2>
+  <div class="features">
+    <div class="feature">
+      <span class="feature-num">01</span>
+      <span class="feature-icon">🎯</span>
+      <div class="feature-title">INSTANT LAUNCH</div>
+      <p class="feature-desc">Fire up your game in seconds. No loading screens holding you back from the action.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-num">02</span>
+      <span class="feature-icon">⚡</span>
+      <div class="feature-title">OPTIMIZED PERFORMANCE</div>
+      <p class="feature-desc">Lightweight footprint, maximum output. Engineered to keep your system running clean.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-num">03</span>
+      <span class="feature-icon">🔒</span>
+      <div class="feature-title">SECURE BY DESIGN</div>
+      <p class="feature-desc">Trusted executable built for your machine. No bloatware, no nonsense.</p>
+    </div>
+  </div>
+</div>
+
+<!-- INSTALL STEPS -->
+<div class="section" style="padding-top: 0;">
+  <p class="section-label">// DEPLOYMENT GUIDE</p>
+  <h2 class="section-title">HOW TO INSTALL</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-body">
+        <div class="step-title">DOWNLOAD THE LAUNCHER</div>
+        <p class="step-desc">Click the Download button above to save CrimsonLauncher.exe to your machine.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-body">
+        <div class="step-title">RUN THE EXECUTABLE</div>
+        <p class="step-desc">Locate the file in your Downloads folder and double-click to run.</p>
+        <div class="step-code">CrimsonLauncher.exe</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-body">
+        <div class="step-title">ALLOW IF PROMPTED</div>
+        <p class="step-desc">If Windows SmartScreen appears, click "More Info" then "Run Anyway" to proceed.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <div class="step-body">
+        <div class="step-title">LOCK IN</div>
+        <p class="step-desc">Setup completes automatically. Launch and get in the game.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REVIEWS SECTION -->
+<div class="reviews-section">
+  <p class="section-label">// FIELD REPORTS</p>
+  <h2 class="section-title">PLAYER REVIEWS</h2>
+
+  <!-- Average rating -->
+  <div class="rating-summary">
+    <div class="rating-big" id="avgScore">—</div>
+    <div class="rating-right">
+      <div class="rating-stars-display" id="avgStars">
+        <span class="star-disp">★</span>
+        <span class="star-disp">★</span>
+        <span class="star-disp">★</span>
+        <span class="star-disp">★</span>
+        <span class="star-disp">★</span>
+      </div>
+      <div class="rating-count" id="reviewCount">NO REVIEWS YET</div>
+    </div>
+  </div>
+
+  <!-- Submit form -->
+  <div class="review-form-wrap">
+    <div class="form-row">
+      <div>
+        <label class="field-label">CALLSIGN</label>
+        <input class="field-input" id="reviewName" type="text" placeholder="Your name..." maxlength="40" />
+      </div>
+      <div>
+        <label class="field-label">RATING</label>
+        <div class="star-picker" id="starPicker">
+          <span class="star-pick" data-val="1">★</span>
+          <span class="star-pick" data-val="2">★</span>
+          <span class="star-pick" data-val="3">★</span>
+          <span class="star-pick" data-val="4">★</span>
+          <span class="star-pick" data-val="5">★</span>
+        </div>
+      </div>
+    </div>
+    <label class="field-label">REVIEW</label>
+    <textarea class="field-input" id="reviewText" rows="3" placeholder="Drop your intel here..." maxlength="400"></textarea>
+    <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+      <button class="btn-submit" id="submitBtn" onclick="submitReview()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+        SUBMIT REPORT
+      </button>
+      <div class="submit-status" id="submitStatus"></div>
+    </div>
+  </div>
+
+  <!-- Reviews list -->
+  <div id="reviewsList">
+    <div class="reviews-loading">
+      <div class="loading-dot"></div>
+      <div class="loading-dot"></div>
+      <div class="loading-dot"></div>
+      LOADING INTEL...
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER CTA -->
+<div class="footer-cta">
+  <div class="footer-cta-title">READY TO <span>DEPLOY?</span></div>
+  <p class="footer-cta-sub">The launcher is waiting. Don't keep it.</p>
+  <a class="btn-download" href="CrimsonLauncher.exe" download="CrimsonLauncher.exe">
+    <svg class="btn-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 16l-6-6h4V4h4v6h4l-6 6zm-7 2h14v2H5v-2z"/>
+    </svg>
+    GET CRIMSON LAUNCHER
+  </a>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="logo">CRIMSON / LAUNCHER</div>
+  <div class="copy">© 2026 — ALL RIGHTS RESERVED</div>
+</footer>
+
+<script>
+  // Custom cursor trail
+  const cursor = document.getElementById('cursor');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top  = e.clientY + 'px';
+  });
+  document.addEventListener('mousedown', () => {
+    cursor.style.width = '32px';
+    cursor.style.height = '32px';
+    cursor.style.opacity = '1';
+  });
+  document.addEventListener('mouseup', () => {
+    cursor.style.width = '20px';
+    cursor.style.height = '20px';
+    cursor.style.opacity = '0.6';
+  });
+
+  // Scroll-reveal for features and steps
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        e.target.style.animation = `fadeUp 0.5s ${i * 0.08}s ease forwards`;
+        e.target.style.opacity = '0';
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.feature, .step, .stat').forEach(el => {
+    el.style.opacity = '0';
+    observer.observe(el);
+  });
+</script>
+
+<script>
+  // ─── REVIEW SYSTEM ───
+  let selectedRating = 0;
+
+  // Star picker interaction
+  const stars = document.querySelectorAll('.star-pick');
+  stars.forEach(star => {
+    star.addEventListener('mouseenter', () => {
+      const val = +star.dataset.val;
+      stars.forEach(s => {
+        const sv = +s.dataset.val;
+        s.classList.toggle('hover-preview', sv <= val && sv > selectedRating);
+        s.classList.toggle('active', sv <= selectedRating);
+      });
+    });
+    star.addEventListener('mouseleave', () => {
+      stars.forEach(s => {
+        s.classList.remove('hover-preview');
+        s.classList.toggle('active', +s.dataset.val <= selectedRating);
+      });
+    });
+    star.addEventListener('click', () => {
+      selectedRating = +star.dataset.val;
+      stars.forEach(s => s.classList.toggle('active', +s.dataset.val <= selectedRating));
+    });
+  });
+
+  // Storage helpers using window.storage
+  async function loadReviews() {
+    try {
+      const result = await window.storage.get('crimson-reviews', true);
+      return result ? JSON.parse(result.value) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async function saveReviews(reviews) {
+    await window.storage.set('crimson-reviews', JSON.stringify(reviews), true);
+  }
+
+  function formatDate(ts) {
+    const d = new Date(ts);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+  }
+
+  function renderStars(rating, size = 14) {
+    return Array.from({length: 5}, (_, i) =>
+      `<span class="${i < rating ? 'filled' : ''}" style="font-size:${size}px">★</span>`
+    ).join('');
+  }
+
+  function updateSummary(reviews) {
+    const countEl = document.getElementById('reviewCount');
+    const scoreEl = document.getElementById('avgScore');
+    const starsEl = document.getElementById('avgStars');
+
+    if (!reviews.length) {
+      countEl.textContent = 'NO REVIEWS YET';
+      scoreEl.textContent = '—';
+      starsEl.innerHTML = Array(5).fill('<span class="star-disp">★</span>').join('');
+      return;
+    }
+
+    const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+    const rounded = Math.round(avg * 10) / 10;
+    scoreEl.textContent = rounded.toFixed(1);
+    countEl.textContent = `${reviews.length} REVIEW${reviews.length !== 1 ? 'S' : ''}`;
+
+    starsEl.innerHTML = Array.from({length: 5}, (_, i) => {
+      const filled = i < Math.round(avg);
+      return `<span class="star-disp${filled ? ' filled' : ''}">★</span>`;
+    }).join('');
+  }
+
+  function renderReviews(reviews) {
+    const list = document.getElementById('reviewsList');
+
+    if (!reviews.length) {
+      list.innerHTML = `
+        <div class="reviews-empty">
+          <div class="reviews-empty-icon">🎯</div>
+          <div class="reviews-empty-text">NO INTEL FILED YET — BE THE FIRST OPERATOR</div>
+        </div>`;
+      return;
+    }
+
+    const sorted = [...reviews].sort((a, b) => b.ts - a.ts);
+    list.innerHTML = `<div class="reviews-list">${
+      sorted.map((r, i) => `
+        <div class="review-card" style="animation-delay:${i * 0.06}s">
+          <div class="review-header">
+            <div class="review-meta">
+              <div class="review-avatar">${(r.name[0] || '?').toUpperCase()}</div>
+              <div class="review-name">${escapeHtml(r.name)}</div>
+              <div class="review-stars">${renderStars(r.rating)}</div>
+            </div>
+            <div class="review-date">${formatDate(r.ts)}</div>
+          </div>
+          <div class="review-body">${escapeHtml(r.text)}</div>
+        </div>
+      `).join('')
+    }</div>`;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  async function submitReview() {
+    const name = document.getElementById('reviewName').value.trim();
+    const text = document.getElementById('reviewText').value.trim();
+    const statusEl = document.getElementById('submitStatus');
+    const btn = document.getElementById('submitBtn');
+
+    if (!name) { showStatus('CALLSIGN REQUIRED', 'err'); return; }
+    if (!selectedRating) { showStatus('SELECT A RATING', 'err'); return; }
+    if (!text) { showStatus('REVIEW TEXT REQUIRED', 'err'); return; }
+
+    btn.disabled = true;
+    showStatus('TRANSMITTING...', '');
+
+    try {
+      const reviews = await loadReviews();
+      const newReview = { name, text, rating: selectedRating, ts: Date.now() };
+      reviews.push(newReview);
+      await saveReviews(reviews);
+
+      // Reset form
+      document.getElementById('reviewName').value = '';
+      document.getElementById('reviewText').value = '';
+      selectedRating = 0;
+      stars.forEach(s => s.classList.remove('active', 'hover-preview'));
+
+      renderReviews(reviews);
+      updateSummary(reviews);
+      showStatus('INTEL FILED — THANK YOU, OPERATOR', 'ok');
+    } catch (err) {
+      showStatus('TRANSMISSION FAILED — TRY AGAIN', 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function showStatus(msg, type) {
+    const el = document.getElementById('submitStatus');
+    el.textContent = msg;
+    el.className = 'submit-status ' + type;
+    if (type === 'ok') setTimeout(() => { el.textContent = ''; }, 4000);
+  }
+
+  // Init on load
+  (async () => {
+    const reviews = await loadReviews();
+    renderReviews(reviews);
+    updateSummary(reviews);
+  })();
+</script>
+</body>
+</html>
